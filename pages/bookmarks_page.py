@@ -40,3 +40,20 @@ class BookmarksPage(BasePage):
 
     def click_edit(self, title):
         self.click((By.XPATH, self._item_xpath(title) + "//a[normalize-space()='Edit']"))
+
+    def click_remove(self, title):
+        self.click((By.XPATH, self._item_xpath(title) + "//button[normalize-space()='Remove']"))
+
+    def confirm_remove(self):
+        self.click(
+            (
+                By.XPATH,
+                "//*[self::button or self::a]"
+                "[contains(normalize-space(.), 'Confirm')]",
+            )
+        )
+
+    def remove_bookmark(self, title):
+        self.click_remove(title)
+        self.confirm_remove()
+        self.wait_until_gone(title)

@@ -40,3 +40,13 @@ def test_edit_bookmark_updates_title(logged_in_driver, unique_title):
 
     bookmarks.wait_for_bookmark(new_title)
     assert new_title in bookmarks.titles()
+
+@pytest.mark.ui
+def test_delete_bookmark_removes_it_from_list(logged_in_driver, unique_title):
+    BookmarkFormPage(logged_in_driver).load().add_bookmark(URL, title=unique_title)
+    bookmarks = BookmarksPage(logged_in_driver)
+    bookmarks.wait_for_bookmark(unique_title)
+
+    bookmarks.remove_bookmark(unique_title)
+
+    assert unique_title not in bookmarks.titles()
