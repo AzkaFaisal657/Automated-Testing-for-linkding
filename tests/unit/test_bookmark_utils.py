@@ -4,9 +4,17 @@ import os
 import sys
 
 # Ensure linkding is on python path so we can import helpers directly
-LINKDING_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", "linkding"))
-if LINKDING_DIR not in sys.path:
-    sys.path.insert(0, LINKDING_DIR)
+# In local dev: ../../../linkding
+# In GitHub Actions CI: ./linkding (nested inside the workspace root)
+current_dir = os.path.dirname(__file__)
+candidate_paths = [
+    os.path.abspath(os.path.join(current_dir, "..", "..", "..", "linkding")),
+    os.path.abspath(os.path.join(current_dir, "..", "..", "linkding")),
+    os.path.abspath("linkding"),
+]
+for p in candidate_paths:
+    if os.path.isdir(p) and p not in sys.path:
+        sys.path.insert(0, p)
 
 from bookmarks.utils import (
     normalize_url,
