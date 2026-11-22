@@ -48,8 +48,16 @@ class BookmarksPage(BasePage):
         return []
 
     def tags_of(self, title):
+        import time
+        end_time = time.time() + 5
         xpath = self._item_xpath(title) + "//*[contains(@class,'tags')]//a"
-        return [e.text for e in self.driver.find_elements(By.XPATH, xpath)]
+        while time.time() < end_time:
+            elements = self.driver.find_elements(By.XPATH, xpath)
+            tags = [e.text.strip() for e in elements if e.text.strip()]
+            if tags:
+                return tags
+            time.sleep(0.3)
+        return []
 
     def click_edit(self, title):
         self.click((By.XPATH, self._item_xpath(title) + "//a[normalize-space()='Edit']"))
