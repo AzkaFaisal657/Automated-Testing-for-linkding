@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: sissbruecker/linkding
-          ref: PASTE_COMMIT_SHA_HERE
+          ref: 27b7303baf41bb28babc610ac8eaa486e1ddfab5
           path: linkding
 
       - name: Set up Python
