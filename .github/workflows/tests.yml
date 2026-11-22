@@ -13,8 +13,12 @@ jobs:
     env:
       BASE_URL: http://localhost:8001
       LD_USERNAME: exit
-      LD_PASSWORD: 123
+      LD_PASSWORD: "123"
+      DJANGO_SUPERUSER_USERNAME: exit
+      DJANGO_SUPERUSER_PASSWORD: "123"
+      DJANGO_SUPERUSER_EMAIL: exit@example.com
       HEADLESS: "true"
+      TIMEOUT: "20"
 
     steps:
       - name: Check out test repository
@@ -53,7 +57,7 @@ jobs:
           npm run build
           mkdir -p data
           uv run manage.py migrate
-          uv run manage.py createsuperuser --noinput --username admin --email admin@example.com
+          uv run manage.py createsuperuser --noinput
 
       - name: Start linkding
         working-directory: linkding
