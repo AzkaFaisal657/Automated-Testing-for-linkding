@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: sissbruecker/linkding
-          ref: 27b7303baf41bb28babc610ac8eaa486e1ddfab5
+          ref: PASTE_COMMIT_SHA_HERE
           path: linkding
 
       - name: Set up Python
@@ -49,8 +49,6 @@ jobs:
 
       - name: Build and prepare linkding
         working-directory: linkding
-        env:
-          DJANGO_SUPERUSER_PASSWORD: Test@12345
         run: |
           uv sync
           npm install
@@ -58,6 +56,11 @@ jobs:
           mkdir -p data
           uv run manage.py migrate
           uv run manage.py createsuperuser --noinput
+
+      - name: Verify test user
+        working-directory: linkding
+        run: |
+          uv run manage.py shell -c "import os; from django.contrib.auth import get_user_model; u = get_user_model().objects.get(username=os.environ['LD_USERNAME']); print('password ok:', u.check_password(os.environ['LD_PASSWORD']))"
 
       - name: Start linkding
         working-directory: linkding
