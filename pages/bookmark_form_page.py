@@ -49,6 +49,7 @@ class BookmarkFormPage(BasePage):
     def add_bookmark(self, url, title="", tags="", description=""):
         self.fill(url, title, tags, description)
         self.save()
+        self.wait_for_url_contains("/bookmarks")
 
     def error_text(self):
         return self.text_of(self.FORM_ERROR)
