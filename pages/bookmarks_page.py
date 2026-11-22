@@ -1,4 +1,5 @@
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 
 from pages.base_page import BasePage
@@ -10,6 +11,9 @@ class BookmarksPage(BasePage):
     BOOKMARK_LIST = (By.CSS_SELECTOR, "ul.bookmark-list")
     TITLE_SPANS = (By.CSS_SELECTOR, "ul.bookmark-list li .title a span")
     EMPTY_MESSAGE = (By.XPATH, "//*[contains(text(), 'You have no bookmarks yet')]")
+    SEARCH_INPUT = (By.CSS_SELECTOR, "input[name='q']")
+    EMPTY_CONTAINER = (By.CSS_SELECTOR, "div.empty")
+    TAG_CLOUD = (By.CSS_SELECTOR, ".tag-cloud")
 
     def load(self):
         self.open(self.PATH)
@@ -32,7 +36,16 @@ class BookmarksPage(BasePage):
         return self.wait.until(EC.invisibility_of_element_located(self.item(title)))
 
     def titles(self):
-        return [e.text for e in self.driver.find_elements(*self.TITLE_SPANS)]
+        import time
+        from selenium.common.exceptions import StaleElementReferenceException
+        end_time = time.time() + 10
+        while time.time() < end_time:
+            try:
+                elements = self.driver.find_elements(*self.TITLE_SPANS)
+                return [e.text for e in elements]
+            except StaleElementReferenceException:
+                time.sleep(0.5)
+        return []
 
     def tags_of(self, title):
         xpath = self._item_xpath(title) + "//*[contains(@class,'tags')]//a"
@@ -57,3 +70,25 @@ class BookmarksPage(BasePage):
         self.click_remove(title)
         self.confirm_remove()
         self.wait_until_gone(title)
+
+    def search(self, query):
+        search_field = self.find(self.SEARCH_INPUT)
+        search_field.clear()
+        search_field.send_keys(query)
+        search_field.send_keys(Keys.RETURN)
+
+    def filter_by_tag(self, tag_name):
+        tag_selector = (
+            By.XPATH,
+            f"//div[contains(@class,'tag-cloud')]//a[@data-is-tag-item][normalize-space()='{tag_name}']",
+        )
+        self.click(tag_selector)
+
+    def is_empty_state_displayed(self):
+        try:
+            return self.find(self.EMPTY_CONTAINER).is_displayed()
+        except Exception:
+            return False
+
+    def empty_state_text(self):
+        return self.text_of(self.EMPTY_CONTAINER)
