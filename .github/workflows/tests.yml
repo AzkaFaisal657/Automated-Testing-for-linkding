@@ -1,0 +1,94 @@
+name: UI Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      BASE_URL: http://localhost:8001
+      LD_USERNAME: exit
+      LD_PASSWORD: "123"
+      DJANGO_SUPERUSER_USERNAME: exit
+      DJANGO_SUPERUSER_PASSWORD: "123"
+      DJANGO_SUPERUSER_EMAIL: exit@example.com
+      HEADLESS: "true"
+      TIMEOUT: "20"
+
+    steps:
+      - name: Check out test repository
+        uses: actions/checkout@v4
+
+      - name: Check out linkding (application under test)
+        uses: actions/checkout@v4
+        with:
+          repository: sissbruecker/linkding
+          ref: 27b7303baf41bb28babc610ac8eaa486e1ddfab5
+          path: linkding
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
+
+      - name: Install test dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build and prepare linkding
+        working-directory: linkding
+        run: |
+          uv sync
+          npm install
+          npm run build
+          mkdir -p data
+          uv run manage.py migrate
+          uv run manage.py createsuperuser --noinput
+
+      - name: Verify test user
+        working-directory: linkding
+        run: |
+          uv run manage.py shell -c "import os; from django.contrib.auth import get_user_model; u = get_user_model().objects.get(username=os.environ['LD_USERNAME']); print('password ok:', u.check_password(os.environ['LD_PASSWORD']))"
+
+      - name: Start linkding
+        working-directory: linkding
+        run: |
+          nohup uv run manage.py runserver 8001 > ../linkding.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -s -o /dev/null http://localhost:8001/login/; then
+              echo "linkding is up"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "linkding did not start"
+          cat ../linkding.log
+          exit 1
+
+      - name: Run tests
+        run: pytest
+
+      - name: Upload reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            reports/
+            screenshots/
+            linkding.log
+          if-no-files-found: ignore
