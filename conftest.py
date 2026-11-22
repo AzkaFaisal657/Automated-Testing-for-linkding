@@ -52,6 +52,30 @@ def unique_title():
     return f"selenium-{uuid.uuid4().hex[:8]}"
 
 
+@pytest.fixture
+def test_bookmark(logged_in_driver, unique_title):
+    """
+    Creates a bookmark via UI before the test and ensures it is deleted
+    during teardown so tests remain isolated and independent.
+    """
+    url = f"https://example.com/{unique_title}"
+    form = BookmarkFormPage(logged_in_driver).load()
+    form.add_bookmark(url, title=unique_title)
+    
+    bookmarks = BookmarksPage(logged_in_driver).load()
+    bookmarks.wait_for_bookmark(unique_title)
+
+    yield {"title": unique_title, "url": url}
+
+    # Teardown: delete bookmark if it still exists
+    try:
+        bookmarks.load()
+        if unique_title in bookmarks.titles():
+            bookmarks.remove_bookmark(unique_title)
+    except Exception:
+        pass
+
+
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)
 def pytest_runtest_makereport(item, call):
     outcome = yield
