@@ -24,6 +24,7 @@ def test_search_by_word_in_title_returns_matching_bookmark(logged_in_driver, uni
 
     bookmarks = _create_paired_bookmarks(logged_in_driver, target_title, other_title)
     bookmarks.search("alpha")
+    bookmarks.wait_until_gone(other_title)
     bookmarks.wait_for_bookmark(target_title)
 
     titles = bookmarks.titles()
