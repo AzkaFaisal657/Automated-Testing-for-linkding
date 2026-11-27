@@ -1,8 +1,20 @@
 import pytest
+
+from config import DEFAULT_TEST_URL
 from pages.bookmark_form_page import BookmarkFormPage
 from pages.bookmarks_page import BookmarksPage
 
-URL = "https://example.com"
+
+def _create_paired_bookmarks(driver, target_title, other_title, tag=""):
+    """Helper fixture function to eliminate duplicated setup across search/filter tests."""
+    form = BookmarkFormPage(driver).load()
+    form.add_bookmark(f"{DEFAULT_TEST_URL}/{target_title}", title=target_title, tags=tag)
+    form.load().add_bookmark(f"{DEFAULT_TEST_URL}/{other_title}", title=other_title)
+
+    bookmarks = BookmarksPage(driver).load()
+    bookmarks.wait_for_bookmark(target_title)
+    bookmarks.wait_for_bookmark(other_title)
+    return bookmarks
 
 
 @pytest.mark.ui
@@ -10,15 +22,9 @@ def test_search_by_word_in_title_returns_matching_bookmark(logged_in_driver, uni
     target_title = f"{unique_title}-alpha"
     other_title = f"{unique_title}-beta"
 
-    form = BookmarkFormPage(logged_in_driver).load()
-    form.add_bookmark(f"{URL}/{target_title}", title=target_title)
-    form.load().add_bookmark(f"{URL}/{other_title}", title=other_title)
-
-    bookmarks = BookmarksPage(logged_in_driver).load()
-    bookmarks.wait_for_bookmark(target_title)
-    bookmarks.wait_for_bookmark(other_title)
-
+    bookmarks = _create_paired_bookmarks(logged_in_driver, target_title, other_title)
     bookmarks.search("alpha")
+    bookmarks.wait_until_gone(other_title)
     bookmarks.wait_for_bookmark(target_title)
 
     titles = bookmarks.titles()
@@ -41,14 +47,7 @@ def test_click_tag_in_sidebar_filters_list(logged_in_driver, unique_title):
     target_title = f"{unique_title}-tagged"
     other_title = f"{unique_title}-untagged"
 
-    form = BookmarkFormPage(logged_in_driver).load()
-    form.add_bookmark(f"{URL}/{target_title}", title=target_title, tags=unique_tag)
-    form.load().add_bookmark(f"{URL}/{other_title}", title=other_title)
-
-    bookmarks = BookmarksPage(logged_in_driver).load()
-    bookmarks.wait_for_bookmark(target_title)
-    bookmarks.wait_for_bookmark(other_title)
-
+    bookmarks = _create_paired_bookmarks(logged_in_driver, target_title, other_title, tag=unique_tag)
     bookmarks.filter_by_tag(unique_tag)
     bookmarks.wait_until_gone(other_title)
     bookmarks.wait_for_bookmark(target_title)
@@ -64,14 +63,7 @@ def test_search_with_hash_tag_syntax_filters_by_tag(logged_in_driver, unique_tit
     target_title = f"{unique_title}-hash-tagged"
     other_title = f"{unique_title}-hash-untagged"
 
-    form = BookmarkFormPage(logged_in_driver).load()
-    form.add_bookmark(f"{URL}/{target_title}", title=target_title, tags=unique_tag)
-    form.load().add_bookmark(f"{URL}/{other_title}", title=other_title)
-
-    bookmarks = BookmarksPage(logged_in_driver).load()
-    bookmarks.wait_for_bookmark(target_title)
-    bookmarks.wait_for_bookmark(other_title)
-
+    bookmarks = _create_paired_bookmarks(logged_in_driver, target_title, other_title, tag=unique_tag)
     bookmarks.search(f"#{unique_tag}")
     bookmarks.wait_until_gone(other_title)
     bookmarks.wait_for_bookmark(target_title)

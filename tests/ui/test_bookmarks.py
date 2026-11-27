@@ -1,9 +1,8 @@
 import pytest
 
+from config import DEFAULT_TEST_URL
 from pages.bookmark_form_page import BookmarkFormPage
 from pages.bookmarks_page import BookmarksPage
-
-URL = "https://example.com"
 
 
 @pytest.mark.ui
@@ -15,7 +14,7 @@ def test_added_bookmark_appears_in_list(logged_in_driver, test_bookmark):
 @pytest.mark.ui
 def test_added_bookmark_shows_tags(logged_in_driver, unique_title):
     BookmarkFormPage(logged_in_driver).load().add_bookmark(
-        f"{URL}/{unique_title}", title=unique_title, tags="selenium testing"
+        f"{DEFAULT_TEST_URL}/{unique_title}", title=unique_title, tags="selenium testing"
     )
 
     bookmarks = BookmarksPage(logged_in_driver).load()

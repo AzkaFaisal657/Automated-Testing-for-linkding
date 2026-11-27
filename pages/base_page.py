@@ -36,3 +36,10 @@ class BasePage:
 
     def wait_for_url_contains(self, fragment):
         return self.wait.until(EC.url_contains(fragment))
+
+    @property
+    def current_url(self):
+        return self.driver.current_url
+
+    def is_on(self, path_or_fragment):
+        return path_or_fragment in self.driver.current_url
