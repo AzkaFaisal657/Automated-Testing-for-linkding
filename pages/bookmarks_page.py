@@ -13,8 +13,7 @@ class BookmarksPage(BasePage):
     TITLE_SPANS = (By.CSS_SELECTOR, "ul.bookmark-list li .title a span")
     EMPTY_CONTAINER = (By.CSS_SELECTOR, "div.empty")
     SEARCH_INPUT = (By.CSS_SELECTOR, "input[name='q']")
-    PROFILE_DROPDOWN_BUTTON = (By.CSS_SELECTOR, "header .dropdown-toggle")
-    LOGOUT_LINK = (By.XPATH, "//header//a[normalize-space()='Log out' or contains(@href, 'logout')]")
+    LOGOUT_BUTTON = (By.CSS_SELECTOR, "form[action*='logout'] button")
 
     def load(self):
         self.open(self.PATH)
@@ -107,5 +106,4 @@ class BookmarksPage(BasePage):
         return self.text_of(self.EMPTY_CONTAINER)
 
     def logout(self):
-        # Direct navigation to logout url or via header link
-        self.open("/logout/")
+        self.click(self.LOGOUT_BUTTON)
