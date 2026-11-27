@@ -1,3 +1,4 @@
+from selenium.common.exceptions import NoSuchElementException, StaleElementReferenceException, TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
@@ -10,10 +11,10 @@ class BookmarksPage(BasePage):
 
     BOOKMARK_LIST = (By.CSS_SELECTOR, "ul.bookmark-list")
     TITLE_SPANS = (By.CSS_SELECTOR, "ul.bookmark-list li .title a span")
-    EMPTY_MESSAGE = (By.XPATH, "//*[contains(text(), 'You have no bookmarks yet')]")
-    SEARCH_INPUT = (By.CSS_SELECTOR, "input[name='q']")
     EMPTY_CONTAINER = (By.CSS_SELECTOR, "div.empty")
-    TAG_CLOUD = (By.CSS_SELECTOR, ".tag-cloud")
+    SEARCH_INPUT = (By.CSS_SELECTOR, "input[name='q']")
+    PROFILE_DROPDOWN_BUTTON = (By.CSS_SELECTOR, "header .dropdown-toggle")
+    LOGOUT_LINK = (By.XPATH, "//header//a[normalize-space()='Log out' or contains(@href, 'logout')]")
 
     def load(self):
         self.open(self.PATH)
@@ -21,9 +22,11 @@ class BookmarksPage(BasePage):
 
     @staticmethod
     def _item_xpath(title):
+        # Escapes single quotes safely if present in title
+        safe_title = title.replace("'", "\\'")
         return (
             "//ul[contains(@class,'bookmark-list')]/li"
-            f"[.//div[contains(@class,'title')]//span[normalize-space()='{title}']]"
+            f"[.//div[contains(@class,'title')]//span[normalize-space()='{safe_title}']]"
         )
 
     def item(self, title):
@@ -36,28 +39,31 @@ class BookmarksPage(BasePage):
         return self.wait.until(EC.invisibility_of_element_located(self.item(title)))
 
     def titles(self):
-        import time
-        from selenium.common.exceptions import StaleElementReferenceException
-        end_time = time.time() + 10
-        while time.time() < end_time:
+        def _get_titles(driver):
             try:
-                elements = self.driver.find_elements(*self.TITLE_SPANS)
+                elements = driver.find_elements(*self.TITLE_SPANS)
                 return [e.text for e in elements]
             except StaleElementReferenceException:
-                time.sleep(0.5)
-        return []
+                return False
+
+        result = self.wait.until(_get_titles)
+        return result if result is not False else []
 
     def tags_of(self, title):
-        import time
-        end_time = time.time() + 5
         xpath = self._item_xpath(title) + "//*[contains(@class,'tags')]//a"
-        while time.time() < end_time:
-            elements = self.driver.find_elements(By.XPATH, xpath)
-            tags = [e.text.strip() for e in elements if e.text.strip()]
-            if tags:
-                return tags
-            time.sleep(0.3)
-        return []
+
+        def _get_tags(driver):
+            try:
+                elements = driver.find_elements(By.XPATH, xpath)
+                tag_texts = [e.text.strip() for e in elements if e.text.strip()]
+                return tag_texts if tag_texts else False
+            except StaleElementReferenceException:
+                return False
+
+        try:
+            return self.wait.until(_get_tags)
+        except TimeoutException:
+            return []
 
     def click_edit(self, title):
         self.click((By.XPATH, self._item_xpath(title) + "//a[normalize-space()='Edit']"))
@@ -69,8 +75,7 @@ class BookmarksPage(BasePage):
         self.click(
             (
                 By.XPATH,
-                "//*[self::button or self::a]"
-                "[contains(normalize-space(.), 'Confirm')]",
+                "//*[self::button or self::a][contains(normalize-space(.), 'Confirm')]",
             )
         )
 
@@ -95,8 +100,12 @@ class BookmarksPage(BasePage):
     def is_empty_state_displayed(self):
         try:
             return self.find(self.EMPTY_CONTAINER).is_displayed()
-        except Exception:
+        except (TimeoutException, NoSuchElementException):
             return False
 
     def empty_state_text(self):
         return self.text_of(self.EMPTY_CONTAINER)
+
+    def logout(self):
+        # Direct navigation to logout url or via header link
+        self.open("/logout/")
