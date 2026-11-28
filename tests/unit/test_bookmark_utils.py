@@ -62,7 +62,7 @@ def test_normalize_url_negative_and_empty(invalid_input):
 
 @pytest.mark.unit
 def test_normalize_url_boundary_cases():
-    """Boundary cases: very long URLs, special characters, and Unicode characters."""
+    """Boundary cases: very long URLs and percent-encoded special characters."""
     long_path = "a" * 1000
     long_url = f"https://example.com/{long_path}/"
     assert normalize_url(long_url) == f"https://example.com/{long_path}"

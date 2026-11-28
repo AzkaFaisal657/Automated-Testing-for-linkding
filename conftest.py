@@ -3,11 +3,11 @@ import uuid
 
 import pytest
 from selenium import webdriver
-from selenium.common.exceptions import NoSuchElementException, TimeoutException
+from selenium.common.exceptions import WebDriverException
 from selenium.webdriver.chrome.options import Options as ChromeOptions
 from selenium.webdriver.firefox.options import Options as FirefoxOptions
 
-from config import BROWSER, HEADLESS, LD_PASSWORD, LD_USERNAME
+from config import BROWSER, DEFAULT_TEST_URL, HEADLESS, LD_PASSWORD, LD_USERNAME
 from pages.bookmark_form_page import BookmarkFormPage
 from pages.bookmarks_page import BookmarksPage
 from pages.login_page import LoginPage
@@ -68,27 +68,59 @@ def unique_title():
 
 
 @pytest.fixture
-def test_bookmark(logged_in_driver, unique_title):
+def create_bookmark(logged_in_driver):
     """
-    Creates a bookmark via UI before the test and ensures it is deleted
-    during teardown so tests remain isolated and independent.
+    Factory fixture: creates bookmarks through the UI and deletes every one of them
+    on teardown. Returns a record dict; if a test renames the bookmark it must
+    update record["title"] so teardown can find it.
     """
-    url = f"https://example.com/{unique_title}"
-    form = BookmarkFormPage(logged_in_driver).load()
-    form.add_bookmark(url, title=unique_title)
+    created = []
 
-    bookmarks = BookmarksPage(logged_in_driver).load()
-    bookmarks.wait_for_bookmark(unique_title)
+    def _create(title, tags="", url=None):
+        record = {"title": title, "url": url or f"{DEFAULT_TEST_URL}/{title}"}
+        created.append(record)  # tracked before the UI call so a half-failed create is still cleaned up
+        BookmarkFormPage(logged_in_driver).load().add_bookmark(
+            record["url"], title=title, tags=tags
+        )
+        return record
 
-    yield {"title": unique_title, "url": url}
+    yield _create
 
-    # Teardown: cleanly delete bookmark if it still exists
-    try:
-        bookmarks.load()
-        if unique_title in bookmarks.titles():
-            bookmarks.remove_bookmark(unique_title)
-    except (TimeoutException, NoSuchElementException):
-        pass
+    bookmarks = BookmarksPage(logged_in_driver)
+    for record in created:
+        try:
+            bookmarks.load()
+            if record["title"] in bookmarks.titles():
+                bookmarks.remove_bookmark(record["title"])
+        except WebDriverException:
+            # Cleanup is best-effort; a failure here must not mask the real test result.
+            pass
+
+
+@pytest.fixture
+def created_bookmark(create_bookmark, logged_in_driver, unique_title):
+    """A single bookmark that already exists and is visible in the list."""
+    record = create_bookmark(unique_title)
+    BookmarksPage(logged_in_driver).load().wait_for_bookmark(unique_title)
+    return record
+
+
+@pytest.fixture
+def paired_bookmarks(create_bookmark, logged_in_driver):
+    """
+    Factory returning a BookmarksPage after creating two bookmarks: a target
+    (optionally tagged) and an untagged 'other' one, used by search/filter tests.
+    """
+
+    def _create(target_title, other_title, tag=""):
+        create_bookmark(target_title, tags=tag)
+        create_bookmark(other_title)
+        bookmarks = BookmarksPage(logged_in_driver).load()
+        bookmarks.wait_for_bookmark(target_title)
+        bookmarks.wait_for_bookmark(other_title)
+        return bookmarks
+
+    return _create
 
 
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)

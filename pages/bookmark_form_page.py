@@ -43,13 +43,17 @@ class BookmarkFormPage(BasePage):
             self.type_text(self.DESCRIPTION_INPUT, description)
         return self
 
+    def set_title(self, title):
+        self.type_text(self.TITLE_INPUT, title)
+        return self
+
     def save(self):
         self.click(self.SAVE_BUTTON)
 
     def add_bookmark(self, url, title="", tags="", description=""):
         self.fill(url, title, tags, description)
         self.save()
-        self.wait_for_url_contains("/bookmarks")
+        self.wait_for_url_not_contains(self.PATH)
 
     def error_text(self):
         return self.text_of(self.FORM_ERROR)

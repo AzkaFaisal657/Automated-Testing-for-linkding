@@ -1,7 +1,5 @@
 import pytest
 
-from pages.bookmark_form_page import BookmarkFormPage
-
 
 @pytest.mark.ui
 def test_new_bookmark_form_is_displayed(bookmark_form):

@@ -43,3 +43,6 @@ class BasePage:
 
     def is_on(self, path_or_fragment):
         return path_or_fragment in self.driver.current_url
+
+    def wait_for_url_not_contains(self, fragment):
+        return self.wait.until(lambda d: fragment not in d.current_url)
