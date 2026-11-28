@@ -99,6 +99,8 @@ class BookmarksPage(BasePage):
         search_field.clear()
         search_field.send_keys(query)
         search_field.send_keys(Keys.RETURN)
+        # Block until the results page is loaded, so later steps never read the pre-search DOM.
+        self.wait.until(lambda d: "q=" in d.current_url)
 
     def filter_by_tag(self, tag_name):
         literal = self._xpath_literal(tag_name)
@@ -122,7 +124,18 @@ class BookmarksPage(BasePage):
             return False
 
     def empty_state_text(self):
-        return self.text_of(self.EMPTY_CONTAINER)
+        # Find and read the text in one retried step: the element can go stale between
+        # find() and .text if the page is still reloading.
+        def _text(driver):
+            try:
+                return driver.find_element(*self.EMPTY_CONTAINER).text or False
+            except (NoSuchElementException, StaleElementReferenceException):
+                return False
+
+        try:
+            return self.wait.until(_text)
+        except TimeoutException:
+            return ""
 
     def logout(self):
         self.click(self.LOGOUT_BUTTON)

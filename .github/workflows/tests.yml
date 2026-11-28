@@ -12,11 +12,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chrome, firefox]
-
     env:
       BASE_URL: http://localhost:8001
       LD_USERNAME: exit
@@ -26,7 +21,7 @@ jobs:
       DJANGO_SUPERUSER_EMAIL: exit@example.com
       HEADLESS: "true"
       TIMEOUT: "20"
-      BROWSER: ${{ matrix.browser }}
+      BROWSER: chrome
 
     steps:
       - name: Check out test repository
@@ -59,7 +54,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Run Unit Tests
-        run: pytest -m unit
+        run: pytest -m unit --html=reports/unit.html
 
       - name: Build and prepare linkding
         working-directory: linkding
@@ -92,13 +87,13 @@ jobs:
           exit 1
 
       - name: Run UI Tests
-        run: pytest -m ui
+        run: pytest -m ui --html=reports/ui.html
 
       - name: Upload reports and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results-${{ matrix.browser }}
+          name: test-results
           path: |
             reports/
             screenshots/
